@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Depends
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.deps import firebase_claims
@@ -14,13 +14,33 @@ from app.scheduler import start_scheduler, stop_scheduler
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await connect_db()
+    app.state.mongodb_available = False
+    try:
+        await connect_db()
+        app.state.mongodb_available = True
+    except Exception as e:
+        try:
+            await close_db()
+        except Exception:
+            pass
+        print(f"WARNING: MongoDB unavailable: {e!s}")
+        print(
+            "  Signup, profiles, and bookings need MongoDB. "
+            "Run: docker compose up -d (in backend folder) or start mongod, then restart the API.",
+        )
+
     try:
         init_firebase_admin()
     except Exception as e:
         print(f"CRITICAL: Firebase Admin initialization failed: {e!s}")
-    start_scheduler()
+
+    if app.state.mongodb_available:
+        start_scheduler()
+    else:
+        print("INFO: Background scheduler not started (MongoDB offline).")
+
     yield
+
     stop_scheduler()
     await close_db()
 
@@ -47,8 +67,9 @@ app.include_router(payments.router, prefix="/api")
 
 
 @app.api_route("/api/health", methods=["GET", "HEAD"])
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+async def health(request: Request) -> dict[str, str]:
+    db_ok = getattr(request.app.state, "mongodb_available", False)
+    return {"status": "ok", "mongodb": "connected" if db_ok else "disconnected"}
 
 
 @app.get("/api/meta/s3")

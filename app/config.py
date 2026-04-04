@@ -25,7 +25,10 @@ class Settings(BaseSettings):
     # e.g. "CollegeConnect <bookings@yourdomain.com>" (must be a verified sender in Resend)
     resend_from: str = ""
 
-    cors_allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_allowed_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:5174,http://127.0.0.1:5174"
+    )
 
     # AWS S3 — college ID card uploads (presigned PUT from browser)
     aws_access_key_id: str = ""
@@ -36,9 +39,6 @@ class Settings(BaseSettings):
     s3_college_ids_prefix: str = "college-ids"
     s3_profile_pictures_prefix: str = "profile-pictures"
     # Razorpay: https://dashboard.razorpay.com/app/keys
-    razorpay_key_id: str = ""
-    razorpay_key_secret: str = ""
-
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
 
